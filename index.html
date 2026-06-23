@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bon de bagage — SH BAGAGE</title>
+<style>
+  :root{ --navy:#1f3c88; --line:#1f3c88; --ink:#0d1b3e; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#eef1f6; font-family:Arial, Helvetica, sans-serif; color:var(--ink); }
+
+  /* ---- Barre d'actions (ne s'imprime pas) ---- */
+  .toolbar{
+    position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid #d7dced;
+    padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  }
+  .toolbar h1{ font-size:15px; margin:0 12px 0 0; color:var(--navy); }
+  .btn{ border:0; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:bold; cursor:pointer; }
+  .btn-print{ background:var(--navy); color:#fff; }
+  .btn-ghost{ background:#eef1f6; color:var(--navy); }
+  .btn:active{ transform:translateY(1px); }
+  .hint{ font-size:12px; color:#6b7280; margin-left:auto; }
+
+  /* ---- Page / bon ---- */
+  .sheet-wrap{ display:flex; justify-content:center; padding:22px 12px 60px; }
+  .bon{
+    background:#fff; width:148mm; min-height:210mm; padding:8mm; position:relative;
+    box-shadow:0 6px 24px rgba(20,30,70,.12);
+    border:2.5px solid var(--navy);              /* cadre extérieur */
+  }
+  .inner{ border:1px solid var(--navy); padding:6mm; }  /* double cadre comme l'original */
+
+  /* En-tête */
+  .head{ display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid var(--line); padding-bottom:6px; }
+  .logo{ display:flex; gap:8px; align-items:center; }
+  .logo .mark{
+    width:34px; height:34px; border:2px solid var(--navy); border-radius:6px;
+    color:var(--navy); font-weight:900; font-size:16px; display:flex; align-items:center; justify-content:center;
+  }
+  .co h2{ margin:0; color:var(--navy); font-size:17px; letter-spacing:.5px; }
+  .co p{ margin:1px 0; font-size:8.5px; color:#333; line-height:1.25; }
+  .doc{ text-align:right; }
+  .doc .t{ color:var(--navy); font-weight:bold; font-size:13px; }
+  .doc .num{ margin-top:4px; font-size:12px; }
+  .doc .num b{ color:var(--navy); }
+  .doc input{ width:78px; }
+
+  /* Ligne ville / date */
+  .vd{ display:flex; gap:18px; margin-top:8px; }
+  .vd .field{ flex:1; }
+
+  /* Champs */
+  label{ display:block; font-size:9px; color:var(--navy); font-weight:bold; margin-bottom:1px; text-transform:uppercase; letter-spacing:.3px; }
+  input, select{
+    width:100%; border:0; border-bottom:1px dotted #5566aa; background:transparent;
+    font-size:12.5px; padding:2px 1px; color:#111; font-family:inherit;
+  }
+  input:focus, select:focus{ outline:0; border-bottom-color:var(--navy); background:#f5f8ff; }
+  select{ cursor:pointer; }
+
+  /* Parties dest / exp */
+  .parties{ display:flex; gap:12px; margin-top:10px; }
+  .box{ flex:1; border:1.5px solid var(--line); border-radius:4px; padding:7px 9px; }
+  .box .cap{ font-size:11px; font-weight:bold; color:var(--navy); margin-bottom:5px; border-bottom:1px solid var(--navy); padding-bottom:3px; }
+  .row2{ display:flex; gap:10px; }
+  .row2 .field{ flex:1; }
+  .field{ margin-bottom:5px; }
+
+  /* Tableau colis */
+  table{ width:100%; border-collapse:collapse; margin-top:12px; }
+  th,td{ border:1.2px solid var(--line); padding:0; }
+  th{ background:#eef2fb; color:var(--navy); font-size:10px; padding:5px 4px; }
+  td input, td select{ border:0; border-bottom:0; padding:6px 5px; font-size:12.5px; }
+  td input:focus, td select:focus{ background:#f5f8ff; }
+  .col-nbre{ width:22%; } .col-kg{ width:20%; }
+  tfoot td{ background:#eef2fb; font-weight:bold; color:var(--navy); padding:5px; font-size:12px; }
+  .tot-label{ text-align:right; }
+
+  /* Prix / valeur */
+  .totaux{ display:flex; gap:18px; margin-top:12px; }
+  .totaux .field{ flex:1; border:1.5px solid var(--line); border-radius:4px; padding:5px 9px; }
+
+  /* Conditions */
+  .cond{ margin-top:12px; border-top:1.5px solid var(--navy); padding-top:6px; }
+  .cond ul{ margin:0; padding:0; list-style:none; }
+  .cond li{ font-size:8px; color:#444; line-height:1.45; padding-left:9px; position:relative; }
+  .cond li::before{ content:"*"; position:absolute; left:0; color:var(--navy); }
+  .cond .ar{ direction:rtl; text-align:right; font-family:'Segoe UI', Tahoma, Arial; }
+
+  .addrow{ margin-top:6px; }
+  .addrow button{ border:1px dashed var(--navy); background:#fff; color:var(--navy); border-radius:6px; padding:5px 10px; font-size:12px; cursor:pointer; }
+
+  /* ---- IMPRESSION ---- */
+  @media print{
+    @page{ size:A5 portrait; margin:6mm; }
+    body{ background:#fff; }
+    .toolbar, .addrow{ display:none !important; }
+    .sheet-wrap{ padding:0; }
+    .bon{ box-shadow:none; width:auto; min-height:auto; padding:0; border:2.5px solid var(--navy); }
+    .inner{ padding:4mm; }
+    input, select{ border-bottom:1px dotted #444; background:transparent !important; }
+    input:focus, select:focus{ background:transparent !important; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <h1>🧾 Bon de bagage — SH BAGAGE</h1>
+    <button class="btn btn-print" onclick="window.print()">🖨️ Imprimer</button>
+    <button class="btn btn-ghost" onclick="nouveau()">➕ Nouveau bon</button>
+    <span class="hint">Astuce : imprime 2 copies (client + archive), ou « Enregistrer au format PDF ».</span>
+  </div>
+
+  <div class="sheet-wrap">
+   <div class="bon"><div class="inner">
+
+      <!-- En-tête -->
+      <div class="head">
+        <div class="logo">
+          <div class="mark">SH</div>
+          <div class="co">
+            <h2>SWEET HOME BAGAGES</h2>
+            <p>Transport De Marchandises International — BAGAGE NON ACCOMPAGNÉE</p>
+            <p>22 avenue d'Aïtkirch, 90000 BELFORT &nbsp;•&nbsp; ☎ 06 05 54 21 16</p>
+          </div>
+        </div>
+        <div class="doc">
+          <div class="t">BON DE BAGAGE</div>
+          <div class="num">N° <input id="f_num" inputmode="numeric"></div>
+        </div>
+      </div>
+
+      <!-- Ville / Date -->
+      <div class="vd">
+        <div class="field">
+          <label>Ville (destination)</label>
+          <select id="f_ville" onchange="villeChange(this)"></select>
+        </div>
+        <div class="field"><label>Date</label><input id="f_date"></div>
+      </div>
+
+      <!-- Destinataire / Expéditeur -->
+      <div class="parties">
+        <div class="box">
+          <div class="cap">DESTINATAIRE</div>
+          <div class="field"><label>Nom</label><input id="f_dest_nom" list="clients" onchange="autoFill('dest')"></div>
+          <div class="row2">
+            <div class="field"><label>C.I.N</label><input id="f_dest_cin"></div>
+            <div class="field"><label>Tél</label><input id="f_dest_tel" inputmode="tel"></div>
+          </div>
+        </div>
+        <div class="box">
+          <div class="cap">EXPÉDITEUR</div>
+          <div class="field"><label>Nom</label><input id="f_exp_nom" list="clients" onchange="autoFill('exp')"></div>
+          <div class="row2">
+            <div class="field"><label>C.I.N</label><input id="f_exp_cin"></div>
+            <div class="field"><label>Tél</label><input id="f_exp_tel" inputmode="tel"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colis -->
+      <table id="tColis">
+        <thead>
+          <tr><th class="col-nbre">Nbre de colis</th><th>Type de colis</th><th class="col-kg">Kg</th></tr>
+        </thead>
+        <tbody id="colis"></tbody>
+        <tfoot>
+          <tr>
+            <td id="tot_nbre" style="text-align:center"></td>
+            <td class="tot-label">TOTAL COLIS / KG &nbsp;➜</td>
+            <td id="tot_kg" style="text-align:center"></td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="addrow"><button onclick="ajouterLigne()">+ Ajouter une ligne</button></div>
+
+      <!-- Prix / Valeur -->
+      <div class="totaux">
+        <div class="field"><label>Prix H.T</label><input id="f_prix"></div>
+        <div class="field"><label>Valeur déclarée</label><input id="f_valeur"></div>
+      </div>
+
+      <!-- Conditions -->
+      <div class="cond">
+        <ul>
+          <li>Tout bagage perdu ou endommagé doit être déclaré ou réclamé dans un délai maximum de 30 jours.</li>
+          <li>Tout bagage d'une valeur de plus de 100 euros doit obligatoirement être déclaré.</li>
+          <li>Pour toute saisie en douane, l'agence n'est pas responsable.</li>
+        </ul>
+        <ul class="ar" style="margin-top:4px">
+          <li>كل أمتعة ضائعة أو متضررة يجب التصريح بها أو المطالبة بها في أجل أقصاه 30 يوماً.</li>
+          <li>كل أمتعة تفوق قيمتها 100 أورو يجب التصريح بها إجبارياً.</li>
+          <li>في حالة الحجز الجمركي، الوكالة غير مسؤولة.</li>
+        </ul>
+      </div>
+
+   </div></div>
+  </div>
+
+  <datalist id="clients"></datalist>
+
+<script>
+  /* --- Stockage local --- */
+  function load(key, def){ try{ var v=JSON.parse(localStorage.getItem(key)); return v==null?def:v; }catch(e){ return def; } }
+  function save(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+  /* --- Villes de destination (Maroc) --- */
+  var VILLES = ['Casablanca','Rabat','Marrakech','Fès','Tanger','Agadir','Meknès','Oujda',
+    'Kénitra','Tétouan','Salé','Nador','Mohammedia','Beni Mellal','El Jadida','Khouribga',
+    'Safi','Taza','Settat','Berkane','Larache','Khémisset','Guelmim','Errachidia','Ouarzazate',
+    'Taroudant','Essaouira','Khénifra','Sidi Kacem','Berrechid','Témara','Fquih Ben Salah',
+    'Tiznit','Dakhla','Laâyoune','Al Hoceïma','Chefchaouen','Ifrane','Azrou','Sefrou',
+    'Tan-Tan','Zagora','Inezgane','Oued Zem','Ksar El Kebir','Martil'];
+  function initVilles(){
+    var sel=document.getElementById('f_ville');
+    sel.innerHTML='<option value="">— Choisir une ville —</option>';
+    VILLES.sort(function(a,b){return a.localeCompare(b,'fr');}).forEach(function(v){
+      sel.insertAdjacentHTML('beforeend','<option>'+v+'</option>');
+    });
+    sel.insertAdjacentHTML('beforeend','<option value="__autre__">Autre ville…</option>');
+  }
+  function villeChange(sel){
+    if(sel.value==='__autre__'){
+      var v=prompt('Saisir la ville de destination :');
+      if(v && v.trim()){
+        var o=document.createElement('option'); o.text=v.trim(); o.value=v.trim(); o.selected=true;
+        sel.add(o, sel.options[sel.options.length-1]);
+      } else { sel.value=''; }
+    }
+  }
+
+  /* --- Types de colis --- */
+  var TYPES=['Carton','Sac','Valise','Sachet','Caisse','Bidon','Colis','Autre'];
+  function ligneHTML(){
+    var s='<td><input class="nbre" inputmode="numeric"></td><td><select class="type"><option value="">—</option>';
+    TYPES.forEach(function(t){ s+='<option>'+t+'</option>'; });
+    s+='</select></td><td><input class="kg" inputmode="decimal"></td>';
+    return s;
+  }
+  function ajouterLigne(){
+    var tr=document.createElement('tr'); tr.innerHTML=ligneHTML();
+    document.getElementById('colis').appendChild(tr);
+  }
+  function recalc(){
+    var nb=0, kg=0;
+    document.querySelectorAll('#colis .nbre').forEach(function(i){ var v=parseFloat(String(i.value).replace(',','.')); if(!isNaN(v)) nb+=v; });
+    document.querySelectorAll('#colis .kg').forEach(function(i){ var v=parseFloat(String(i.value).replace(',','.')); if(!isNaN(v)) kg+=v; });
+    document.getElementById('tot_nbre').textContent = nb? nb : '';
+    document.getElementById('tot_kg').textContent   = kg? (kg+' kg') : '';
+  }
+
+  /* --- Date du jour --- */
+  function aujourdhui(){ var d=new Date();
+    return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear(); }
+
+  /* --- Numéro auto --- */
+  function pad6(n){ return String(n).padStart(6,'0'); }
+  function prochainNumero(){ return pad6(load('sh_compteur', 1)); }
+
+  /* --- Clients --- */
+  function clients(){ return load('sh_clients', []); }
+  function majDatalist(){
+    var dl=document.getElementById('clients'); dl.innerHTML='';
+    clients().forEach(function(c){ var o=document.createElement('option'); o.value=c.nom; dl.appendChild(o); });
+  }
+  function autoFill(qui){
+    var nom=document.getElementById('f_'+qui+'_nom').value.trim().toLowerCase();
+    var c=clients().find(function(x){ return x.nom.trim().toLowerCase()===nom; });
+    if(c){ document.getElementById('f_'+qui+'_cin').value=c.cin||''; document.getElementById('f_'+qui+'_tel').value=c.tel||''; }
+  }
+  function enregistrerClient(nom,cin,tel){
+    nom=(nom||'').trim(); if(!nom) return;
+    var list=clients(); var i=list.findIndex(function(x){return x.nom.trim().toLowerCase()===nom.toLowerCase();});
+    if(i>=0){ list[i]={nom:nom,cin:cin,tel:tel}; } else { list.push({nom:nom,cin:cin,tel:tel}); }
+    save('sh_clients', list); majDatalist();
+  }
+
+  /* --- Nouveau bon --- */
+  function nouveau(){
+    document.querySelectorAll('.bon input').forEach(function(i){ i.value=''; });
+    document.getElementById('colis').innerHTML=''; ajouterLigne(); ajouterLigne(); ajouterLigne();
+    document.getElementById('f_ville').value='';
+    document.getElementById('f_date').value=aujourdhui();
+    document.getElementById('f_num').value=prochainNumero();
+    recalc(); window.scrollTo(0,0);
+  }
+
+  /* --- À l'impression : enregistre clients + incrémente le n° --- */
+  window.addEventListener('beforeprint', function(){
+    enregistrerClient(f_dest_nom.value, f_dest_cin.value, f_dest_tel.value);
+    enregistrerClient(f_exp_nom.value, f_exp_cin.value, f_exp_tel.value);
+    var n=parseInt(document.getElementById('f_num').value.replace(/\D/g,''),10);
+    if(!isNaN(n)) save('sh_compteur', n+1);
+  });
+
+  /* --- Démarrage --- */
+  initVilles();
+  ajouterLigne(); ajouterLigne(); ajouterLigne();
+  document.getElementById('tColis').addEventListener('input', recalc);
+  document.getElementById('f_date').value=aujourdhui();
+  document.getElementById('f_num').value=prochainNumero();
+  majDatalist();
+</script>
+</body>
+</html>
